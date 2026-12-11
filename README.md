@@ -1,65 +1,117 @@
 # Gemini OpenAI Proxy
 
-Google Gemini API를 OpenAI 호환 Chat Completions API로 연결하는 Vercel 배포용 프록시입니다.
+Google Gemini Developer API를 OpenAI 호환 API 형태로 제공하는 Vercel 배포용 프록시입니다.
 
 [![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Ftravy1022%2Fgemini-openai-proxy&project-name=gemini-openai-proxy&env=GEMINI_API_KEYS,PROXY_TOKEN)
 
-## 1. Vercel에 배포
+## 1. Vercel 원클릭 배포
 
-1. 위 Deploy with Vercel 버튼을 누릅니다.
-2. GitHub와 Vercel 연결을 승인하고 프로젝트를 생성합니다.
-3. 환경 변수 입력 단계에서 아래 두 값을 입력합니다.
+1. 위 **Deploy with Vercel** 버튼을 누릅니다.
+2. Vercel에서 GitHub 연결을 승인하고 프로젝트를 만듭니다.
+3. 환경 변수 두 개를 입력합니다.
 4. Deploy를 누릅니다.
 
-배포 후 프로젝트의 Domains에 표시된 주소를 사용합니다.
-
-## 2. 환경 변수
+## 2. 필수 환경 변수
 
 ### GEMINI_API_KEYS
 
-Google AI Studio에서 발급한 Gemini API 키를 입력합니다. 여러 키를 입력할 때는 쉼표 또는 줄바꿈으로 구분합니다.
+Google AI Studio에서 발급한 API 키를 쉼표 또는 줄바꿈으로 구분하여 입력합니다.
 
-예시 형식: AIza...첫번째키,AIza...두번째키
+여러 키를 함께 등록할 수 있습니다. 키는 라운드로빈 방식으로 선택됩니다. **쿼터가 추가되는 기능은 아닙니다.** Gemini API 쿼터는 키별이 아니라 Google Cloud 프로젝트 단위로 적용되므로 같은 프로젝트의 모든 키가 사용량을 공유합니다. 이 저장소는 429 / RESOURCE_EXHAUSTED 응답을 다른 키로 자동 재시도하지 않습니다.
+
+키 풀에는 본인이 정당하게 관리하는 자격 증명만 등록하고, 여러 프로젝트를 하나의 앱처럼 묶어 문서화된 사용량 제한이나 요금을 피하는 용도로 사용하지 마세요. Google API 약관은 API 제한 우회를 금지하며, Google Cloud 약관은 여러 프로젝트를 단일 애플리케이션처럼 만들어 요금 또는 쿼터 제한을 피하는 사용을 제한합니다.
 
 ### PROXY_TOKEN
 
-OpenAI 호환 클라이언트가 프록시에 로그인할 때 사용할 임의의 긴 비밀번호를 입력합니다. Gemini API 키와는 다른 값입니다.
+OpenAI 호환 클라이언트가 프록시에 접속할 때 사용하는 별도의 긴 비밀번호입니다. Gemini API 키를 입력하는 칸이 아닙니다.
 
-비밀 값은 GitHub 저장소에 커밋하지 마세요. Vercel의 Environment Variables에만 저장합니다.
+## 3. OpenAI 호환 설정
 
-## 3. OpenAI 호환 클라이언트 설정
-
-- **Base URL:** https://YOUR-PROJECT.vercel.app/api/v1
-- **API Key:** Vercel에 설정한 PROXY_TOKEN
-- **Model:** /v1/models 응답에 표시되는 Gemini 모델 ID
+- **Base URL:** `https://YOUR-PROJECT.vercel.app/api/v1`
+- **API Key:** Vercel에 등록한 `PROXY_TOKEN`
+- **Model:** `GET /v1/models`에서 조회되는 Gemini 모델 ID
 
 지원 엔드포인트:
-- GET /api/v1/models
-- POST /api/v1/chat/completions
-- stream: true 서버 전송 이벤트(SSE)
 
-기본 텍스트 대화와 스트리밍을 지원합니다. 이미지 입력, 도구 호출(function/tool calling), OpenAI의 모든 옵션을 완전히 구현한 것은 아닙니다.
+- `GET /v1/models`
+- `POST /v1/chat/completions`
+- `POST /v1/embeddings`
+- `GET /health` (Vercel 경로: `/api/health`)
 
-## 4. 키 장애 대응 동작
+## 4. 지원하는 Chat Completions 기능
 
-GEMINI_API_KEYS의 첫 번째 키가 기본 키이며 뒤의 키들은 대체 자격 증명으로 보관됩니다. 네트워크 오류 또는 Google 서버의 5xx 오류가 발생했을 때만 다음 키를 시도합니다.
+| 기능 | 지원 |
+|---|---|
+| 시스템 / 개발자 / 사용자 / 어시스턴트 메시지 | 지원 |
+| 일반 텍스트 대화 및 대화 기록 | 지원 |
+| 스트리밍 SSE | 지원 |
+| 이미지 입력 (OpenAI image_url / input_image) | 지원 |
+| PDF 및 파일 입력 (data URL 또는 허용 도메인의 HTTPS URL) | 지원 |
+| 오디오 입력 블록 | 지원 |
+| 함수 도구 / tool_calls / tool 응답 | 지원 |
+| 레거시 functions / function_call | 지원 |
+| tool_choice (auto / none / required / 특정 함수) | 지원 |
+| JSON mode / JSON Schema 출력 | 지원 |
+| temperature / top_p / top_k / seed / stop / max_tokens | 지원 |
+| frequency_penalty / presence_penalty | 지원 모델에서 매핑 |
+| n (1~8 후보) | 지원 모델에서 매핑 |
+| Gemini thinking / safety / native tools | `google` 확장으로 전달 가능 |
+| 이미지·오디오 출력 | Gemini가 반환하면 확장 필드로 전달 |
+| 임베딩 | `/v1/embeddings` 지원 |
 
-HTTP 429 및 RESOURCE_EXHAUSTED는 다른 키로 재시도하지 않고 그대로 반환합니다. 이 프록시는 Google의 프로젝트별 사용량 제한을 우회하거나 늘리는 용도가 아닙니다. 같은 Google Cloud 프로젝트에 속한 API 키들은 프로젝트 사용량 제한을 공유합니다.
+OpenAI와 Gemini는 서로 다른 API이므로 모든 OpenAI 전용 필드가 1:1로 대응하지는 않습니다. 예를 들어 OpenAI 전용 logit_bias, token-level logprobs, video_url 입력, 완전한 Realtime API, OpenAI 고유의 음성 전용 엔드포인트 등은 이 Chat Completions 어댑터에서 동일한 동작을 보장하지 않습니다. Gemini 모델이 지원하지 않는 매개변수·도구도 Google 측 오류를 반환할 수 있습니다.
 
-## 5. 리전과 실행 시간
+### 이미지 / 파일 URL
 
-기본 배포 리전은 일본 도쿄 hnd1입니다. 한국 리전으로 바꾸려면 vercel.json의 hnd1을 icn1로 변경하고 다시 배포합니다.
+data URL 형태의 Base64 이미지는 별도 설정 없이 사용할 수 있습니다. 원격 HTTPS 이미지/PDF/오디오 파일은 SSRF 방지를 위해 허용 호스트를 명시해야 합니다.
 
-Vercel 함수는 요청이 있을 때 실행되는 서버리스 방식이며, 개인 PC가 켜져 있을 필요가 없습니다. 무료 플랜에는 사용량과 실행 시간 제한이 적용됩니다.
+Vercel 환경 변수에 다음을 추가합니다.
 
-## 6. 간단한 확인
+- `REMOTE_IMAGE_DOMAINS`: `images.example.com,cdn.example.org`처럼 정확한 호스트명을 쉼표로 나열
 
-브라우저에서 https://YOUR-PROJECT.vercel.app/api/health 를 열어 status: ok가 표시되는지 확인합니다.
+원격 미디어 파일은 최대 20MB까지 처리합니다. Vercel 자체 요청 본문 크기 제한도 적용됩니다.
 
-그다음 클라이언트의 Base URL과 Proxy API Key를 설정하고 모델 목록을 불러옵니다.
+### Gemini 고유 기능 전달
+
+OpenAI 클라이언트에서 추가 본문 필드로 `google` 객체를 전달할 수 있습니다. 예:
+
+```json
+{
+  "google": {
+    "generation_config": {
+      "thinking_config": {
+        "thinking_level": "high"
+      }
+    },
+    "tools": [
+      { "google_search": {} }
+    ]
+  }
+}
+```
+
+지원되는 필드는 Gemini 모델과 Gemini API 버전에 따라 다릅니다.
+
+## 5. 키 선택 및 쿼터 동작
+
+요청마다 등록된 키를 라운드로빈으로 선택합니다. 네트워크 장애 또는 Google 서버 5xx일 때만 같은 요청을 다음 키로 재시도합니다. 4xx, 특히 429 / RESOURCE_EXHAUSTED는 그대로 반환합니다.
+
+같은 Google Cloud 프로젝트의 API 키들은 쿼터를 공유합니다. 이 키 풀은 자격 증명 관리·키 교체·동일 프로젝트 내 키 분배를 위한 것이며 쿼터 증가 수단이 아닙니다.
+
+## 6. 리전과 Vercel 실행 제한
+
+기본 리전은 도쿄 `hnd1`입니다. 한국 리전을 사용하려면 `vercel.json`의 `hnd1`을 `icn1`로 바꾸고 재배포합니다.
+
+이 프로젝트는 Vercel 서버리스 함수입니다. 개인 PC를 켜 둘 필요는 없지만, 요청이 없을 때 프로세스가 상시 실행되는 VPS와는 다릅니다. Vercel Hobby에는 월간 사용량, 실행시간, 요청 크기 등의 제한이 있습니다.
+
+## 7. 확인
+
+배포 후 브라우저에서 `https://YOUR-PROJECT.vercel.app/api/health`를 엽니다. `{"status":"ok"}`가 표시되면 함수가 실행된 것입니다.
+
+그다음 클라이언트에서 모델 목록을 불러오고 Chat Completions 요청을 테스트합니다.
 
 ## 보안
 
-- GEMINI_API_KEYS와 PROXY_TOKEN을 공개 저장소에 올리지 마세요.
-- 프록시 주소와 Proxy API Key를 다른 사람에게 공유하지 마세요.
-- Google Gemini API의 약관 및 사용량 제한을 준수하세요.
+- Gemini 키와 `PROXY_TOKEN`은 GitHub에 올리지 마세요.
+- `PROXY_TOKEN`을 타인과 공유하지 마세요.
+- 공개 저장소에서 코드를 복제해 배포해도 실제 API 키는 Vercel 환경 변수에만 보관해야 합니다.
