@@ -54,7 +54,7 @@ Vercel 함수는 요청이 있을 때 실행되는 서버리스 방식이며, �
 
 ## 6. 간단한 확인
 
-브라우저에서 https://YOUR-PROJECT.vercel.app/health 를 열어 status: ok가 표시되는지 확인합니다.
+브라우저에서 https://YOUR-PROJECT.vercel.app/api/health 를 열어 status: ok가 표시되는지 확인합니다.
 
 그다음 클라이언트의 Base URL과 Proxy API Key를 설정하고 모델 목록을 불러옵니다.
 
