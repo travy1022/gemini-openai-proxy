@@ -1,8 +1,8 @@
 import worker from "../lib/worker.js";
 
-// Vercel's Node.js Function fetch interface uses the Web Request/Response API.
-export default {
-  fetch(request) {
-    return worker.fetch(request, process.env);
-  },
-};
+const handle = (request) => worker.fetch(request, process.env);
+
+// Vercel Web Standard Functions for the catch-all API route.
+export const GET = handle;
+export const POST = handle;
+export const OPTIONS = handle;
