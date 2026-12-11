@@ -16,4 +16,4 @@ jobs:
       - name: Check JavaScript syntax
         run: |
           node --check lib/worker.js
-          node --check 'api/[...path].js'
+          find api -name '*.js' -print0 | xargs -0 -n1 node --check
