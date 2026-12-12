@@ -132,7 +132,7 @@ For one model quota shared across all Vercel serverless instances, create a Redi
 2. Copy the database REST URL and REST Token.
 3. Add them to Vercel Environment Variables as UPSTASH_REDIS_REST_URL and UPSTASH_REDIS_REST_TOKEN, then redeploy.
 
-Upstash Free currently includes 250 MB data, 500,000 commands/month, and 10 GB monthly bandwidth. Without both Redis variables the proxy falls back to per-instance memory limits, which cannot coordinate all Vercel instances.
+Upstash Free currently includes 250 MB data, 500,000 commands/month, and 10 GB monthly bandwidth. The shared limiter is used only when `GEMINI_PROXY_QUOTA_LIMITER=on`. Without both Redis variables the opt-in proxy limiter falls back to per-instance memory limits, which cannot coordinate all Vercel instances. With the limiter disabled (the default), neither Redis nor local proxy-side counters delay requests.
 
 ## Rate-limit handling
 
