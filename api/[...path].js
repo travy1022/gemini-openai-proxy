@@ -1,4 +1,4 @@
-import worker from "../lib/worker.js";
+import worker from "../lib/tuned.js";
 
 const handle = (request) => worker.fetch(request, process.env);
 
