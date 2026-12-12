@@ -148,7 +148,7 @@ Set `GEMINI_PROXY_QUOTA_LIMITER=off` only to disable the local scheduler and rel
 
 For accurate project-wide RPM/TPM/RPD scheduling across multiple Vercel serverless instances, configure `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN`. When both are present, the scheduler uses an atomic Redis reservation shared by instances. Without them, it falls back to per-instance memory counters; per-instance state cannot guarantee one global project-wide limit under serverless scaling.
 
-`GEMINI_RPD_BASELINE_DATE` and `GEMINI_RPD_BASELINE` can initialize an existing daily usage count when needed. They should only be set when the initial daily consumption is known from the AI Studio dashboard.
+`GEMINI_RPD_BASELINE_DATE` and `GEMINI_RPD_BASELINE` can initialize a known pre-existing daily usage count. They default to zero; only set them when the initial daily consumption is visible and known in AI Studio. The previous hard-coded Gemini 3.8 Flash baseline has been removed. The default Redis namespace is migrated from `default-project` to `ai-studio-2026-12-12` so older stored counters do not contaminate the supplied zero-usage snapshot.
 
 When an upstream Google error occurs, Vercel Function Logs record the model, HTTP status, provider error status/code, safe provider detail types, Retry-After header, and proxy queue wait. Prompt content and API keys are never logged.
 
