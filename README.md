@@ -27,16 +27,16 @@ OpenAI 호환 클라이언트가 프록시에 접속할 때 사용하는 별도�
 
 ## 3. OpenAI 호환 설정
 
-- **Base URL:** `https://YOUR-PROJECT.vercel.app/api/v1`
-- **API Key:** Vercel에 등록한 `PROXY_TOKEN`
-- **Model:** `GET /v1/models`에서 조회되는 Gemini 모델 ID
+- **Base URL:** \`https://YOUR-PROJECT.vercel.app/api/v1\`
+- **API Key:** Vercel에 등록한 \`PROXY_TOKEN\`
+- **Model:** \`GET /v1/models\`에서 조회되는 Gemini 모델 ID
 
 지원 엔드포인트:
 
-- `GET /v1/models`
-- `POST /v1/chat/completions`
-- `POST /v1/embeddings`
-- `GET /health` (Vercel 경로: `/api/health`)
+- \`GET /v1/models\`
+- \`POST /v1/chat/completions\`
+- \`POST /v1/embeddings\`
+- \`GET /health\` (Vercel 경로: \`/api/health\`)
 
 ## 4. 지원하는 Chat Completions 기능
 
@@ -55,9 +55,9 @@ OpenAI 호환 클라이언트가 프록시에 접속할 때 사용하는 별도�
 | temperature / top_p / top_k / seed / stop / max_tokens | 지원 |
 | frequency_penalty / presence_penalty | 지원 모델에서 매핑 |
 | n (1~8 후보) | 지원 모델에서 매핑 |
-| Gemini thinking / safety / native tools | `google` 확장으로 전달 가능 |
+| Gemini thinking / safety / native tools | \`google\` 확장으로 전달 가능 |
 | 이미지·오디오 출력 | Gemini가 반환하면 확장 필드로 전달 |
-| 임베딩 | `/v1/embeddings` 지원 |
+| 임베딩 | \`/v1/embeddings\` 지원 |
 
 OpenAI와 Gemini는 서로 다른 API이므로 모든 OpenAI 전용 필드가 1:1로 대응하지는 않습니다. 예를 들어 OpenAI 전용 logit_bias, token-level logprobs, video_url 입력, 완전한 Realtime API, OpenAI 고유의 음성 전용 엔드포인트 등은 이 Chat Completions 어댑터에서 동일한 동작을 보장하지 않습니다. Gemini 모델이 지원하지 않는 매개변수·도구도 Google 측 오류를 반환할 수 있습니다.
 
@@ -67,15 +67,15 @@ data URL 형태의 Base64 이미지는 별도 설정 없이 사용할 수 있습
 
 Vercel 환경 변수에 다음을 추가합니다.
 
-- `REMOTE_IMAGE_DOMAINS`: `images.example.com,cdn.example.org`처럼 정확한 호스트명을 쉼표로 나열
+- \`REMOTE_IMAGE_DOMAINS\`: \`images.example.com,cdn.example.org\`처럼 정확한 호스트명을 쉼표로 나열
 
 원격 미디어 파일은 최대 20MB까지 처리합니다. Vercel 자체 요청 본문 크기 제한도 적용됩니다.
 
 ### Gemini 고유 기능 전달
 
-OpenAI 클라이언트에서 추가 본문 필드로 `google` 객체를 전달할 수 있습니다. 예:
+OpenAI 클라이언트에서 추가 본문 필드로 \`google\` 객체를 전달할 수 있습니다. 예:
 
-```json
+\`\`\`json
 {
   "google": {
     "generation_config": {
@@ -88,7 +88,7 @@ OpenAI 클라이언트에서 추가 본문 필드로 `google` 객체를 전달�
     ]
   }
 }
-```
+\`\`\`
 
 지원되는 필드는 Gemini 모델과 Gemini API 버전에 따라 다릅니다.
 
@@ -106,34 +106,29 @@ Gemini API 추가 약관(2026년 3월 23일 시행)은 API 이용자에게 만 1
 
 무료 미사용량(Unpaid Services)을 이용하면 입력 프롬프트와 생성 결과가 Google 제품·모델의 제공·개선·개발에 사용될 수 있고, 품질 검토를 위해 사람이 검토할 수도 있습니다. 민감한 개인정보, 비밀자료, 기밀 프롬프트를 무료 사용량에 보내지 마세요. 유료 서비스와 데이터 처리 조건은 다릅니다.
 
-
-요청마다 등록된 키를 라운드로빈으로 선택합니다. 네트워크 장애 또는 Google 서버 5xx일 때만 같은 요청을 다음 키로 재시도합니다. 4xx, 특히 429 / RESOURCE_EXHAUSTED는 그대로 반환합니다.
-
-같은 Google Cloud 프로젝트의 API 키들은 쿼터를 공유합니다. 이 키 풀은 자격 증명 관리·키 교체·동일 프로젝트 내 키 분배를 위한 것이며 쿼터 증가 수단이 아닙니다.
-
 ## 7. 리전과 Vercel 실행 제한
 
-기본 리전은 도쿄 `hnd1`입니다. 한국 리전을 사용하려면 `vercel.json`의 `hnd1`을 `icn1`로 바꾸고 재배포합니다.
+기본 리전은 서울 \`icn1\`입니다. 다른 지역에서 사용할 경우 \`vercel.json\`의 \`icn1\`을 해당 리전으로 바꾸고 재배포합니다.
 
 이 프로젝트는 Vercel 서버리스 함수입니다. 개인 PC를 켜 둘 필요는 없지만, 요청이 없을 때 프로세스가 상시 실행되는 VPS와는 다릅니다. Vercel Hobby에는 월간 사용량, 실행시간, 요청 크기 등의 제한이 있습니다.
 
 ## 8. 확인
 
-배포 후 브라우저에서 `https://YOUR-PROJECT.vercel.app/api/health`를 엽니다. `{"status":"ok"}`가 표시되면 함수가 실행된 것입니다.
+배포 후 브라우저에서 \`https://YOUR-PROJECT.vercel.app/api/health\`를 엽니다. \`{"status":"ok"}\`가 표시되면 함수가 실행된 것입니다.
 
 그다음 클라이언트에서 모델 목록을 불러오고 Chat Completions 요청을 테스트합니다.
 
 ## 보안
 
-- Gemini 키와 `PROXY_TOKEN`은 GitHub에 올리지 마세요.
-- `PROXY_TOKEN`을 타인과 공유하지 마세요.
+- Gemini 키와 \`PROXY_TOKEN\`은 GitHub에 올리지 마세요.
+- \`PROXY_TOKEN\`을 타인과 공유하지 마세요.
 - 공개 저장소에서 코드를 복제해 배포해도 실제 API 키는 Vercel 환경 변수에만 보관해야 합니다.
 
 ## Shared quota scheduler (free Upstash Redis)
 
 For one model quota shared across all Vercel serverless instances, create a Redis database at https://console.upstash.com/.
 
-1. Choose the Free plan and Tokyo (ap-northeast-1). This Vercel project currently uses Tokyo (hnd1), keeping the Redis request in the same region.
+1. Choose the Free plan and Tokyo (ap-northeast-1). This Vercel project currently uses Seoul (icn1), keeping network latency within Korea.
 2. Copy the database REST URL and REST Token.
 3. Add them to Vercel Environment Variables as UPSTASH_REDIS_REST_URL and UPSTASH_REDIS_REST_TOKEN, then redeploy.
 
@@ -147,25 +142,18 @@ Daily request counts use Google's Pacific-time date. The dashboard snapshot shar
 
 ## Translation latency settings
 
-MangaYomi Glitch's OpenAI-compatible translator sends a non-streaming chat completion request (`messages` + `max_tokens`) and waits for the complete JSON response. The proxy therefore cannot make that client show partial text unless the client itself requests streaming.
+The proxy always preserves the model ID selected by the client. If the client selects \`gemini-3.8-flash\`, the upstream Gemini request also uses \`gemini-3.8-flash\`. The proxy does not silently route requests to Flash-Lite or any other model.
 
-### Fast translation model routing
+For supported model IDs, the wrapper applies a conservative default thinking level only when the client did not supply a Google thinking configuration. Gemini 3.8 Flash uses \`LOW\`; Flash-Lite models use \`MINIMAL\`. An explicit client value always takes precedence.
 
-By default, requests that ask for `gemini-3.8-flash` are routed to `gemini-3.1-flash-lite` when the client has not supplied its own Google thinking configuration. The Lite model is designed for low-latency workloads and uses `MINIMAL` thinking by default. This deliberately trades some reasoning depth and translation nuance for faster responses.
+- Set \`GEMINI_DEFAULT_THINKING=off\` to disable wrapper defaults entirely.
+- Set \`GEMINI_DEFAULT_THINKING_LEVEL=LOW\` to force LOW for mapped models.
+- Do not set a global thinking level unless it is supported by every model you use.
 
-- Set `GEMINI_FAST_TRANSLATION=off` to keep the model selected by the client.
-- Set `GEMINI_FAST_TRANSLATION_MODEL=gemini-3.5-flash-lite` to use the newer Lite model for a quality/speed balance.
-- The default target is `gemini-3.1-flash-lite`, documented by Google as the lowest-latency general Gemini model.
-- Explicit client-supplied `google.generation_config.thinking_config` settings are preserved and bypass automatic model routing.
-- `GEMINI_DEFAULT_THINKING=off` disables the wrapper's routing and thinking defaults together.
+The proxy writes non-sensitive timing diagnostics to Vercel Function Logs with the \`[gemini-proxy-metrics]\` prefix. \`preparation_ms\` measures request conversion, \`quota_wait_ms\` measures local/shared quota queueing, and \`gemini_response_wait_ms\` measures the time until Gemini returns response headers for non-streaming generation. Streaming calls additionally record \`first_token_ms\` and \`stream_body_ms\`. Prompt text and API keys are never included in these diagnostic records.
 
-The proxy writes non-sensitive timing diagnostics to Vercel Function Logs with the `[gemini-proxy-metrics]` prefix. `preparation_ms` measures proxy request conversion, `quota_wait_ms` measures local/shared quota queueing, and `gemini_response_wait_ms` measures the time until Gemini returns response headers for non-streaming generation. The `fast_translation_model_routed` event confirms whether a request was switched to a Lite model. Streaming calls additionally record `first_token_ms` and `stream_body_ms`. Prompt text and API keys are never included in these diagnostic records.
-
-Set `GEMINI_REQUEST_TIMEOUT_MS` to change the upstream request deadline (default 120000 ms; allowed range 10000–240000 ms). This is a failure deadline, not an artificial delay.
-
-The Vercel function region is set to Seoul (`icn1`) to reduce client-to-proxy network distance for users in Korea.
-
+Set \`GEMINI_REQUEST_TIMEOUT_MS\` to change the upstream request deadline (default 120000 ms; allowed range 10000–240000 ms). This is a failure deadline, not an artificial delay.
 
 ### Quota estimation note
 
-`max_tokens` / `max_output_tokens` is treated as a hard ceiling, not as the expected output for every translation. The proxy estimates output usage from prompt size and caps it at the requested maximum. This remains an estimate; monitor Google's actual quota dashboard and Vercel function metrics.
+\`max_tokens\` / \`max_output_tokens\` is treated as a hard ceiling, not as the expected output for every translation. The proxy estimates output usage from prompt size and caps it at the requested maximum. This remains an estimate; monitor Google's actual quota dashboard and Vercel function metrics.
