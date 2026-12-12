@@ -149,11 +149,21 @@ Daily request counts use Google's Pacific-time date. The dashboard snapshot shar
 
 MangaYomi Glitch's OpenAI-compatible translator sends a non-streaming chat completion request (`messages` + `max_tokens`) and waits for the complete JSON response. The proxy therefore cannot make that client show partial text unless the client itself requests streaming.
 
-The proxy does not override a model's default thinking level. Clients can explicitly set `google.generation_config.thinking_level` when supported by the selected model.
+### Fast translation model routing
 
-The proxy writes non-sensitive timing diagnostics to Vercel Function Logs with the `[gemini-proxy-metrics]` prefix. `preparation_ms` measures proxy request conversion, `quota_wait_ms` measures local/shared quota queueing, and `gemini_response_wait_ms` measures the time until Gemini returns response headers for non-streaming generation. Streaming calls additionally record `first_token_ms` and `stream_body_ms`. Prompt text and API keys are never included in these diagnostic records.
+By default, requests that ask for `gemini-3.8-flash` are routed to `gemini-3.1-flash-lite` when the client has not supplied its own Google thinking configuration. The Lite model is designed for low-latency workloads and uses `MINIMAL` thinking by default. This deliberately trades some reasoning depth and translation nuance for faster responses.
+
+- Set `GEMINI_FAST_TRANSLATION=off` to keep the model selected by the client.
+- Set `GEMINI_FAST_TRANSLATION_MODEL=gemini-3.5-flash-lite` to use the newer Lite model for a quality/speed balance.
+- The default target is `gemini-3.1-flash-lite`, documented by Google as the lowest-latency general Gemini model.
+- Explicit client-supplied `google.generation_config.thinking_config` settings are preserved and bypass automatic model routing.
+- `GEMINI_DEFAULT_THINKING=off` disables the wrapper's routing and thinking defaults together.
+
+The proxy writes non-sensitive timing diagnostics to Vercel Function Logs with the `[gemini-proxy-metrics]` prefix. `preparation_ms` measures proxy request conversion, `quota_wait_ms` measures local/shared quota queueing, and `gemini_response_wait_ms` measures the time until Gemini returns response headers for non-streaming generation. The `fast_translation_model_routed` event confirms whether a request was switched to a Lite model. Streaming calls additionally record `first_token_ms` and `stream_body_ms`. Prompt text and API keys are never included in these diagnostic records.
 
 Set `GEMINI_REQUEST_TIMEOUT_MS` to change the upstream request deadline (default 120000 ms; allowed range 10000–240000 ms). This is a failure deadline, not an artificial delay.
+
+The Vercel function region is set to Seoul (`icn1`) to reduce client-to-proxy network distance for users in Korea.
 
 
 ### Quota estimation note
