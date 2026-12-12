@@ -132,17 +132,25 @@ For one model quota shared across all Vercel serverless instances, create a Redi
 2. Copy the database REST URL and REST Token.
 3. Add them to Vercel Environment Variables as UPSTASH_REDIS_REST_URL and UPSTASH_REDIS_REST_TOKEN, then redeploy.
 
-Upstash Free currently includes 250 MB data, 500,000 commands/month, and 10 GB monthly bandwidth. The shared limiter is used only when `GEMINI_PROXY_QUOTA_LIMITER=on`. Without both Redis variables the opt-in proxy limiter falls back to per-instance memory limits, which cannot coordinate all Vercel instances. With the limiter disabled (the default), neither Redis nor local proxy-side counters delay requests.
+Upstash Free currently includes 250 MB data, 500,000 commands/month, and 10 GB monthly bandwidth. The proxy-side quota scheduler is enabled by default. When both Redis variables are configured, requests share one atomic project-wide schedule across Vercel instances; without them, each instance keeps its own in-memory counters and cannot guarantee a global limit. Set `GEMINI_PROXY_QUOTA_LIMITER=off` to disable the scheduler.
 
 ## Rate-limit handling
 
-By default, the proxy does not impose its own RPM / TPM / RPD limits. Google Gemini API is the authoritative source for the project's current model-specific limits, which can change with the project tier and account state. The proxy forwards Google API errors and does not report its static quota table as Google's live quota.
+The proxy-side RPM / TPM / RPD scheduler is enabled by default. Its model table is based on the AI Studio quota snapshot supplied for this deployment, with columns interpreted as RPM, TPM, RPD. In particular, Gemini 3.6 Flash, Gemini 3.8 Flash, Gemini 3 Flash, Gemini 4 Hydrogen, and Gemini Robotics ER 2 Preview use 5 RPM / 250,000 TPM / 20 RPD; Gemini 3.5 Flash-Lite and Gemini 3.1 Flash-Lite use 15 RPM / 250,000 TPM / 500 RPD. TTS models use their separate 3 RPM / 10,000 TPM / 10 RPD table entries.
 
-To enable the optional conservative proxy-side limiter, set `GEMINI_PROXY_QUOTA_LIMITER=on`. This uses the static `MODEL_QUOTAS` values in `lib/worker.js` and can be lower than the limits currently shown in AI Studio. Leave the variable empty or set it to `off` for normal use. Disabling this extra limiter does not bypass Google's actual rate limits; upstream Google 429 responses are still returned to the client.
+The scheduler reserves quota once per logical request, not once per API-key attempt. A retry to another configured key after a network error or Google 5xx therefore does not consume another proxy-side RPM/RPD reservation. A Google 429 is returned directly and is not retried with another key: API keys in the same Google Cloud project share the project's quota, so key rotation does not create additional quota.
 
-When a request receives an upstream error, Vercel Function Logs record the model, HTTP status, provider error status/code, provider detail types, Retry-After header, and proxy queue wait. This helps distinguish a locally imposed queue limit from a Google-originated `RESOURCE_EXHAUSTED` response. Prompt content and API keys are not logged.
+The scheduler queues requests when the configured RPM or TPM window is full. It waits up to 120 seconds for a slot before returning the explicit proxy error `proxy_rate_limit_queue_full`. A daily cap returns `proxy_daily_budget_reached`. These are proxy-side decisions; a genuine Google 429 / `RESOURCE_EXHAUSTED` remains a separate upstream response. Logs use the `proxy_quota_blocked` event for local scheduler blocks and `chat_upstream_error` for Google responses.
 
-The legacy `GEMINI_RPD_BASELINE_DATE` and `GEMINI_RPD_BASELINE` variables are only used when the optional proxy-side limiter is explicitly enabled.
+Set `GEMINI_PROXY_QUOTA_LIMITER=off` only to disable the local scheduler and rely on Google's upstream enforcement alone. Do not enable this option merely to rotate API keys; keys in the same project share quota.
+
+### Shared quota across Vercel instances
+
+For accurate project-wide RPM/TPM/RPD scheduling across multiple Vercel serverless instances, configure `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN`. When both are present, the scheduler uses an atomic Redis reservation shared by instances. Without them, it falls back to per-instance memory counters; per-instance state cannot guarantee one global project-wide limit under serverless scaling.
+
+`GEMINI_RPD_BASELINE_DATE` and `GEMINI_RPD_BASELINE` can initialize an existing daily usage count when needed. They should only be set when the initial daily consumption is known from the AI Studio dashboard.
+
+When an upstream Google error occurs, Vercel Function Logs record the model, HTTP status, provider error status/code, safe provider detail types, Retry-After header, and proxy queue wait. Prompt content and API keys are never logged.
 
 ## Translation latency settings
 
