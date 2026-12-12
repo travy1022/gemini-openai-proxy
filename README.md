@@ -144,3 +144,13 @@ Upstash Free currently includes 250 MB data, 500,000 commands/month, and 10 GB m
 The proxy targets 80% of the RPM / TPM / RPD values supplied from AI Studio. For example, Gemini 3.8 Flash is limited internally to 4 RPM / 200,000 TPM / 16 RPD. This headroom accounts for token-estimation error and dashboard reporting delay; it does not increase Google's actual quota.
 
 Daily request counts use Google's Pacific-time date. The dashboard snapshot shared on 2026-12-12 KST is initialized as 7 requests for Gemini 3.8 Flash on 2026-12-11 Pacific only. To override a daily snapshot, set GEMINI_RPD_BASELINE_DATE and GEMINI_RPD_BASELINE, for example: GEMINI_RPD_BASELINE_DATE=2026-12-11 and GEMINI_RPD_BASELINE={"gemini-3.8-flash":7}.
+
+## Translation latency settings
+
+MangaYomi Glitch's OpenAI-compatible translator sends a non-streaming chat completion request (`messages` + `max_tokens`) and waits for the complete JSON response. The proxy therefore cannot make that client show partial text unless the client itself requests streaming.
+
+`gemini-3.8-flash` uses Medium thinking by default according to Google's model documentation. For translation requests, this proxy sets `thinkingConfig.thinkingLevel=LOW` by default on Gemini 3.8 Flash and Gemini 4 Hydrogen, and `MINIMAL` on Gemini 3.6 Flash. An explicit `google.generation_config.thinking_level` supplied by the client takes precedence.
+
+The proxy writes non-sensitive timing diagnostics to Vercel Function Logs with the `[gemini-proxy-metrics]` prefix. `preparation_ms` measures proxy request conversion, `quota_wait_ms` measures local/shared quota queueing, and `gemini_response_wait_ms` measures the time until Gemini returns response headers for non-streaming generation. Streaming calls additionally record `first_token_ms` and `stream_body_ms`. Prompt text and API keys are never included in these diagnostic records.
+
+Set `GEMINI_REQUEST_TIMEOUT_MS` to change the upstream request deadline (default 120000 ms; allowed range 10000–240000 ms). This is a failure deadline, not an artificial delay.
