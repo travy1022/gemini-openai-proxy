@@ -128,3 +128,19 @@ Gemini API 추가 약관(2026년 3월 23일 시행)은 API 이용자에게 만 1
 - Gemini 키와 `PROXY_TOKEN`은 GitHub에 올리지 마세요.
 - `PROXY_TOKEN`을 타인과 공유하지 마세요.
 - 공개 저장소에서 코드를 복제해 배포해도 실제 API 키는 Vercel 환경 변수에만 보관해야 합니다.
+
+## Shared quota scheduler (free Upstash Redis)
+
+For one model quota shared across all Vercel serverless instances, create a Redis database at https://console.upstash.com/.
+
+1. Choose the Free plan and Tokyo (ap-northeast-1). This Vercel project currently uses Tokyo (hnd1), keeping the Redis request in the same region.
+2. Copy the database REST URL and REST Token.
+3. Add them to Vercel Environment Variables as UPSTASH_REDIS_REST_URL and UPSTASH_REDIS_REST_TOKEN, then redeploy.
+
+Upstash Free currently includes 250 MB data, 500,000 commands/month, and 10 GB monthly bandwidth. Without both Redis variables the proxy falls back to per-instance memory limits, which cannot coordinate all Vercel instances.
+
+## Per-model safety budgets
+
+The proxy targets 80% of the RPM / TPM / RPD values supplied from AI Studio. For example, Gemini 3.8 Flash is limited internally to 4 RPM / 200,000 TPM / 16 RPD. This headroom accounts for token-estimation error and dashboard reporting delay; it does not increase Google's actual quota.
+
+Daily request counts use Google's Pacific-time date. The dashboard snapshot shared on 2026-12-12 KST is initialized as 7 requests for Gemini 3.8 Flash on 2026-12-11 Pacific only. To override a daily snapshot, set GEMINI_RPD_BASELINE_DATE and GEMINI_RPD_BASELINE, for example: GEMINI_RPD_BASELINE_DATE=2026-12-11 and GEMINI_RPD_BASELINE={"gemini-3.8-flash":7}.
