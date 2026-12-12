@@ -132,13 +132,17 @@ For one model quota shared across all Vercel serverless instances, create a Redi
 2. Copy the database REST URL and REST Token.
 3. Add them to Vercel Environment Variables as UPSTASH_REDIS_REST_URL and UPSTASH_REDIS_REST_TOKEN, then redeploy.
 
-Upstash Free currently includes 250 MB data, 500,000 commands/month, and 10 GB monthly bandwidth. Without both Redis variables the proxy falls back to per-instance memory limits, which cannot coordinate all Vercel instances.
+Upstash Free currently includes 250 MB data, 500,000 commands/month, and 10 GB monthly bandwidth. The shared limiter is used only when `GEMINI_PROXY_QUOTA_LIMITER=on`. Without both Redis variables the opt-in proxy limiter falls back to per-instance memory limits, which cannot coordinate all Vercel instances. With the limiter disabled (the default), neither Redis nor local proxy-side counters delay requests.
 
-## Per-model safety budgets
+## Rate-limit handling
 
-The proxy uses the RPM / TPM / RPD values supplied from AI Studio without an additional blanket 20% reduction. For example, Gemini 3.8 Flash is limited internally to the configured 5 RPM / 250,000 TPM / 20 RPD. This headroom accounts for token-estimation error and dashboard reporting delay; it does not increase Google's actual quota.
+By default, the proxy does not impose its own RPM / TPM / RPD limits. Google Gemini API is the authoritative source for the project's current model-specific limits, which can change with the project tier and account state. The proxy forwards Google API errors and does not report its static quota table as Google's live quota.
 
-Daily request counts use Google's Pacific-time date. The dashboard snapshot shared on 2026-12-12 KST is initialized as 7 requests for Gemini 3.8 Flash on 2026-12-11 Pacific only. To override a daily snapshot, set GEMINI_RPD_BASELINE_DATE and GEMINI_RPD_BASELINE, for example: GEMINI_RPD_BASELINE_DATE=2026-12-11 and GEMINI_RPD_BASELINE={"gemini-3.8-flash":7}.
+To enable the optional conservative proxy-side limiter, set `GEMINI_PROXY_QUOTA_LIMITER=on`. This uses the static `MODEL_QUOTAS` values in `lib/worker.js` and can be lower than the limits currently shown in AI Studio. Leave the variable empty or set it to `off` for normal use. Disabling this extra limiter does not bypass Google's actual rate limits; upstream Google 429 responses are still returned to the client.
+
+When a request receives an upstream error, Vercel Function Logs record the model, HTTP status, provider error status/code, provider detail types, Retry-After header, and proxy queue wait. This helps distinguish a locally imposed queue limit from a Google-originated `RESOURCE_EXHAUSTED` response. Prompt content and API keys are not logged.
+
+The legacy `GEMINI_RPD_BASELINE_DATE` and `GEMINI_RPD_BASELINE` variables are only used when the optional proxy-side limiter is explicitly enabled.
 
 ## Translation latency settings
 
