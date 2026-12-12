@@ -7,6 +7,6 @@
     "node": ">=20"
   },
   "scripts": {
-    "check": "node --check lib/worker.js && node --check api/[...path].js"
+    "check": "node --check lib/worker.js && node --check lib/tuned.js && node --check api/[...path].js"
   }
 }
